@@ -1,9 +1,9 @@
-// Loot Box de Cachorros – complete os passos marcados com TODO.
-// Teste no navegador com o console aberto (F12).
+
+// Loot Box de Cachorros
 
 const URL_API = "https://dog.ceo/api/breeds/image/random";
 
-// Elementos da tela (já prontos)
+// Elementos da tela
 const carta = document.querySelector("#carta");
 const foto = document.querySelector("#foto");
 const raca = document.querySelector("#raca");
@@ -11,53 +11,134 @@ const raridade = document.querySelector("#raridade");
 const mensagem = document.querySelector("#mensagem");
 const botao = document.querySelector("#botao");
 
-// TODO 1: buscar um cachorro na API e retornar a URL da imagem.
-// - use fetch com await e um tempo limite: { signal: AbortSignal.timeout(8000) }
-// - se resposta.ok for falso, lance um erro (throw new Error(...))
-// - converta com await resposta.json()
-// - se status não for "success", lance um erro
-// - retorne o campo que contém a URL da imagem
+// TODO 1: Buscar um cachorro na API
 async function buscarCachorro() {
+    const resposta = await fetch(URL_API, {
+        signal: AbortSignal.timeout(8000)
+    });
+
+    // Verifica se a requisição deu certo
+    if (!resposta.ok) {
+        throw new Error(`Erro HTTP: ${resposta.status}`);
+    }
+
+    // Converte a resposta para JSON
+    const dados = await resposta.json();
+
+    // Verifica o status retornado pela API
+    if (dados.status !== "success") {
+        throw new Error("Não foi possível buscar um cachorro.");
+    }
+
+    // Retorna a URL da imagem
+    return dados.message;
 }
 
-// TODO 2: descobrir a raça a partir da URL da imagem.
-// Exemplo: https://images.dog.ceo/breeds/hound-afghan/n02088094_1003.jpg
-// Resultado esperado: "hound (afghan)"; sem variação, só o nome: "pug"
-// Dica: use split("/") e split("-")
 function extrairRaca(url) {
+    const partes = url.split("/");
+    const nomeArquivo = partes[4];
+
+    const nomeCompleto = nomeArquivo.split("-");
+
+    const nomePrincipal = nomeCompleto[0];
+    const variacao = nomeCompleto.slice(1).join(" ");
+
+    if (variacao) {
+        return `${nomePrincipal} (${variacao})`;
+    }
+
+    return nomePrincipal;
 }
 
-// TODO 3: sortear a raridade com estas chances:
-// comum 70% | raro 20% | épico 8% | lendário 2%
-// Dica: Math.random() gera um número entre 0 e 1.
-// Retorne um objeto, por exemplo: { classe: "epico", nome: "Épico" }
-// As classes do CSS são: comum, raro, epico, lendario
+// TODO 3: Sortear a raridade
 function sortearRaridade() {
+    const sorteio = Math.random() * 100;
+
+    if (sorteio < 70) {
+        return { classe: "comum", nome: "Comum" };
+    } 
+    
+    else if (sorteio < 90) {
+        return { classe: "raro", nome: "Raro" };
+    } 
+    
+    else if (sorteio < 98) {
+        return { classe: "epico", nome: "Épico" };
+    } 
+    
+    else {
+        return { classe: "lendario", nome: "Lendário" };
+    }
 }
 
-// Já pronta: espera a imagem carregar antes de revelar a carta
+// Função para esperar a imagem carregar
 function carregarImagem(url) {
-  return new Promise((resolve, reject) => {
-    foto.onload = resolve;
-    foto.onerror = () => reject(new Error("A imagem não carregou."));
-    foto.src = url;
-  });
+    return new Promise((resolve, reject) => {
+        foto.onload = resolve;
+        foto.onerror = () => reject(new Error("A imagem não carregou."));
+        foto.src = url;
+    });
 }
 
-// TODO 4: juntar tudo.
+// TODO 4 e 5: Abrir o pacote e tratar erros
 async function abrirPacote() {
-  // a) desabilite o botão, coloque na carta as classes "carta fechada abrindo"
-  //    (carta.className) e mostre "Abrindo..." na mensagem
 
-  // b) busque o cachorro e espere a imagem carregar (carregarImagem)
+    // Desabilita o botão durante a abertura
+    botao.disabled = true;
 
-  // c) preencha raça, raridade e o atributo alt da foto
+    // Inicia a animação da carta
+    carta.className = "carta fechada abrindo";
 
-  // d) revele a carta: carta.className = "carta revelada " + classe da raridade
+    mensagem.textContent = "Abrindo seu pacote...";
 
-  // TODO 5: envolva b, c e d em try/catch/finally.
-  // - no catch: mensagem clara para o usuário e carta fechada
-  // - no finally: reabilite o botão
+    try {
+
+        // Busca um cachorro na API
+        const url = await buscarCachorro();
+
+        // Espera a imagem carregar
+        await carregarImagem(url);
+
+        // Extrai a raça
+        const nomeRaca = extrairRaca(url);
+
+        // Sorteia a raridade
+        const resultado = sortearRaridade();
+
+        // Preenche as informações da carta
+        raca.textContent = nomeRaca;
+        raridade.textContent = resultado.nome;
+        foto.alt = `Cachorro da raça ${nomeRaca}`;
+
+        // Revela a carta
+        carta.className = "carta revelada " + resultado.classe;
+
+        mensagem.textContent = `Parabéns! Você encontrou um cachorro ${resultado.nome}!`;
+
+        console.log("Cachorro encontrado:", nomeRaca);
+        console.log("Raridade:", resultado.nome);
+        console.log("Imagem:", url);
+
+    } 
+    
+    catch (erro) {
+
+        // Mostra uma mensagem caso aconteça algum erro
+        carta.className = "carta fechada";
+
+        mensagem.textContent = "Ops! Não foi possível abrir o pacote. Tente novamente.";
+
+        console.error("Erro ao abrir pacote:", erro);
+
+    } 
+    
+    finally {
+
+        // Reabilita o botão, mesmo se acontecer um erro
+        botao.disabled = false;
+
+    }
 }
 
+// Evento de clique no botão
 botao.addEventListener("click", abrirPacote);
