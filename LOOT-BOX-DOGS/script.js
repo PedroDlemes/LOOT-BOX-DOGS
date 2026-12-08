@@ -1,6 +1,4 @@
-
-// Loot Box de Cachorros
-
+// LOOT-BOX-DOGS
 const URL_API = "https://dog.ceo/api/breeds/image/random";
 
 // Elementos da tela
